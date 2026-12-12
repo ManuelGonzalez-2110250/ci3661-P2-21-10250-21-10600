@@ -33,18 +33,26 @@ terna(M, P, B) :-
     en_mazo(B, _),
     compatibles(P, B).
     % TODO: Verificar compatibilidades (compatibles/2 ya exige que sean mostro/4).
-    true.
+    
+imprimir_ternas([]).
+imprimir_ternas([[M, P, B] | Cola]) :-
+    format('~w ~w ~w~n', [M , P, B]),
+    imprimir_ternas(Cola).
+    
+    
 % mundo chiquito: cartmano -> cartmazo 1 caras = cartmano -> agregar desde mazo mostro con una caras 
 % mundo_chiquito/0
 % Imprime todas las ternas válidas, una por línea, sin repetidos, ordenadas.
 mundo_chiquito :-
-
-    true.
+    findall([M, P, B], terna(M,P,B), Bruto),
+    sort(Bruto, Ternas),
+    imprimir_ternas(Ternas).
 
 % puentes(+M, +B, -Ps)
 % Ps es la lista ordenada, sin repetidos de mostros del mazo que sirven de puente.
 puentes(M, B, Ps) :-
-    true.
+    findall(P, terna(M,P,B), Bruto),
+    sort(Bruto, Ps).
 
 
 % =========================================================================
