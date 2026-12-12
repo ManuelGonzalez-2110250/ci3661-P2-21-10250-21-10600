@@ -19,7 +19,9 @@ compatibles(A, B) :-
     mostro(A, NivelA, AtribA, PoderA),
     mostro(B, NivelB, AtribB, PoderB),
     A \= B,
-    true.
+    (NivelA = NivelB, AtribA \= AtribB, PoderA \= PoderB;
+    NivelA \= NivelB, AtribA = AtribB, PoderA \= PoderB;
+    NivelA \= NivelB, AtribA \= AtribB, PoderA = PoderB).
 
 % terna(?M, ?P, ?B)
 % Verdadero si M está en mano, P en mazo (compatible con M), B en mazo 
@@ -27,10 +29,12 @@ compatibles(A, B) :-
 terna(M, P, B) :-
     en_mano(M),
     en_mazo(P, _),
+    compatibles(M, P),
     en_mazo(B, _),
+    compatibles(P, B).
     % TODO: Verificar compatibilidades (compatibles/2 ya exige que sean mostro/4).
     true.
-
+% mundo chiquito: cartmano -> cartmazo 1 caras = cartmano -> agregar desde mazo mostro con una caras 
 % mundo_chiquito/0
 % Imprime todas las ternas válidas, una por línea, sin repetidos, ordenadas.
 mundo_chiquito :-
