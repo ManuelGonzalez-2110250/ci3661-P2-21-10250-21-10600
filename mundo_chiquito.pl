@@ -110,25 +110,31 @@ detectar_error(copias_invalidas(N, K)) :-
     ).
 
 detectar_error(repetida_en_mazo(N)) :-
-    % TODO: N aparece en dos o mas hechos en_mazo/2.
-    true.
+   en_mazo(N, _),
+   findall(1, en_mazo(N, _), Lista),
+   length(Lista, L),
+   L >= 2.
 
 detectar_error(desconocida(N)) :-
-    % TODO: N está en en_mazo/2 o en_mano/1, pero no es ni mostro/4 ni conjuro/1.
-    true.
+    ( en_mazo(N, _) ; en_mano(N) ),
+    \+ mostro(N, _, _, _),
+    \+ conjuro(N).
 
 detectar_error(mano_no_mostro(N)) :-
     en_mano(N),
     conjuro(N).
 
 detectar_error(duplicada(N)) :-
-    % TODO: N está definido mas de una vez en el catálogo (mostro/4 , conjuro/1).
-    true.
+    mostro(N, _, _, _),
+    findall(1, (mostro(N, _, _, _) ; conjuro(N)), Lista),
+    length(Lista, L),
+    L >= 2.
 
 detectar_error(nivel_invalido(N, V)) :-
     mostro(N, V, _, _),
-    % TODO: V fuera de 1..12 (o no es entero).
-    true.
+    (\+ integer(k);
+     V >= 13;
+     V <= 0).
 
 detectar_error(poder_invalido(N, V)) :-
     mostro(N, _, _, V),
