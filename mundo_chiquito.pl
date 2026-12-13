@@ -104,9 +104,9 @@ mazo_valido :-
 
 detectar_error(copias_invalidas(N, K)) :-
     en_mazo(N, K),
-    ( \+ integer(k);
+    ( \+ integer(K);
     K =< 0;
-    K > 4
+    K > 3
     ).
 
 detectar_error(repetida_en_mazo(N)) :-
@@ -125,23 +125,25 @@ detectar_error(mano_no_mostro(N)) :-
     conjuro(N).
 
 detectar_error(duplicada(N)) :-
-    mostro(N, _, _, _),
+    (mostro(N, _, _, _); conjuro(N) ),
     findall(1, (mostro(N, _, _, _) ; conjuro(N)), Lista),
     length(Lista, L),
     L >= 2.
 
 detectar_error(nivel_invalido(N, V)) :-
     mostro(N, V, _, _),
-    (\+ integer(k);
-     V >= 13;
-     V <= 0).
+    (   \+ integer(V);
+        V < 1;
+        V > 12).
 
 detectar_error(poder_invalido(N, V)) :-
-    mostro(N, _, _, V),
-    % TODO: V < 0 o no es múltiplo de 50 (o no es entero).
-    true.
+     mostro(N, _, _, V),
+    (   \+ integer(V);
+        V < 0;
+        V mod 50 =\= 0).
+     
+
 
 detectar_error(atributo_invalido(N, V)) :-
     mostro(N, _, V, _),
-    % TODO: V no pertenece a [agua, fuego, viento, tierra, luz, oscuridad, divino].
-    true.
+    \+ member(V, [agua, fuego, viento, tierra, luz, oscuridad, divino]).
