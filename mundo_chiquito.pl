@@ -70,21 +70,18 @@ cadena_minima(X, Y, Cadena) :-
     mostro(Y, _, _, _),
     X \= Y,
     % TODO: Iniciar la llamada al predicado auxiliar de búsqueda en anchura:
-    % bfs([[X]], [X], Y, Cadena).
-    true.
+    bfs([[X]], [X], Y, Inv),reverse(Inv, Cadena).
 
-% bfs(+ColaCaminos, +Visitados, +Destino, -Cadena)
-bfs([[Destino | Resto] | _], _, Destino, Cadena) :-
-    !, % Corte rojo/verde (documentar): el primer camino que llega en BFS es el mínimo.
-    reverse([Destino | Resto], Cadena).
-
-bfs([[Actual | Resto] | OtrasRutas], Visitados, Destino, Cadena) :-
-    % TODO:
-    % 1. Encontrar vecinos Siguiente de Actual (compatibles, no en Visitados).
-    % 2. Construir las nuevas rutas [Siguiente, Actual | Resto].
-    % 3. Actualizar Visitados, encolar las nuevas rutas al final de OtrasRutas.
-    % 4. Llamar recursivamente a bfs/4.
-    true.
+bfs([[Fin | Resto] | _], _, Fin,[Fin | Resto]):- !. % Corte rojo: evita que, por backtracking, BFS explore caminos mas largos
+bfs([[Actual | Resto] | Cola], Vistos, Fin, Cadena) :-
+    findall([Sig, Actual | Resto],
+            ( compatibles(Actual, Sig),
+              \+ member(Sig, Vistos) ),
+            Nuevos),
+    findall(Sig, member([Sig | _], Nuevos), Nuevos2),       
+    append(Cola, Nuevos, Cola2), 
+    append(Vistos, Nuevos2, Vistos2),
+    bfs(Cola2, Vistos2, Fin, Cadena).
 
 
 % =========================================================================
@@ -107,8 +104,10 @@ mazo_valido :-
 
 detectar_error(copias_invalidas(N, K)) :-
     en_mazo(N, K),
-    % TODO: K fuera de 1..3 (o no es entero).
-    true.
+    ( \+ integer(k);
+    K =< 0;
+    K > 4
+    ).
 
 detectar_error(repetida_en_mazo(N)) :-
     % TODO: N aparece en dos o mas hechos en_mazo/2.
