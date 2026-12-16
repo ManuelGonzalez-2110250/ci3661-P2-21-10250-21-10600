@@ -4,11 +4,11 @@ integrantes: 21-10250-y 21-10600
 ## Ejecución
 Para ejecutar pruebas:
 (Pruebas propias)
-swipl -g run_tests -t halt pruebas.pl
+```swipl -g run_tests -t halt pruebas.pl```
 (pruebas públicas)
-swipl -g run_tests -t halt pruebas_proyecto2.pl
+```swipl -g run_tests -t halt pruebas_proyecto2.pl```
 (cargar los datos)
-swipl [mundo_chiquito].
+```swipl [mundo_chiquito].```
 
 ## Comandos
 1. Cargar y validar un mazo
