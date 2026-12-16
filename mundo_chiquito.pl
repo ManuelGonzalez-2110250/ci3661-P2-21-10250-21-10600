@@ -72,17 +72,22 @@ cadena_minima(X, Y, Cadena) :-
     % TODO: Iniciar la llamada al predicado auxiliar de búsqueda en anchura:
     bfs([[X]], [X], Y, Inv),reverse(Inv, Cadena).
 
-bfs([[Fin | Resto] | _], _, Fin,[Fin | Resto]):- !. % Corte rojo: evita que, por backtracking, BFS explore caminos mas largos
-bfs([[Actual | Resto] | Cola], Vistos, Fin, Cadena) :-
-    findall([Sig, Actual | Resto],
-            ( compatibles(Actual, Sig),
-              \+ member(Sig, Vistos) ),
-            Nuevos),
-    findall(Sig, member([Sig | _], Nuevos), Nuevos2),       
-    append(Cola, Nuevos, Cola2), 
-    append(Vistos, Nuevos2, Vistos2),
-    bfs(Cola2, Vistos2, Fin, Cadena).
+bfs([[Fin | Resto] | _], _, Fin, [Fin | Resto]) :-
+    !. % Corte rojo: detiene BFS al hallar el primer camino (de menor longitud) y evita explorar caminos más largos por backtracking.
 
+bfs([[Actual | Resto] | Cola], Vistos, Fin, Cadena) :-
+    findall(Sig,
+            ( compatibles(Actual, Sig),
+              \+ member(Sig, Vistos)
+            ),
+            Candidatos0),
+    sort(Candidatos0, Candidatos),
+    findall([Sig, Actual | Resto],
+            member(Sig, Candidatos),
+            Nuevos),
+    append(Cola, Nuevos, Cola2),
+    append(Vistos, Candidatos, Vistos2),
+    bfs(Cola2, Vistos2, Fin, Cadena).    
 
 % =========================================================================
 % 3.3 VALIDACIÓN
@@ -147,3 +152,111 @@ detectar_error(poder_invalido(N, V)) :-
 detectar_error(atributo_invalido(N, V)) :-
     mostro(N, _, V, _),
     \+ member(V, [agua, fuego, viento, tierra, luz, oscuridad, divino]).
+
+% =========================================================================
+% 3.4 Archivo de mazo
+% =========================================================================
+
+cargar_mazo(Archivo) :-
+    retractall(mostro(_,_,_,_)),
+    retractall(conjuro(_)),
+    retractall(en_mazo(_,_)),
+    retractall(en_mano(_)),
+    setup_call_cleanup(
+        open(Archivo, read, In),
+        cargar_hechos(In),
+        close(In)).
+
+cargar_hechos(In) :-
+    read(In, T),
+    (   T == end_of_file
+    ->  true
+    ;   assertz(T), cargar_hechos(In)
+    ).
+
+guardar_mazo(Archivo) :-
+    setup_call_cleanup(
+        open(Archivo, write, Out),
+        guardar_hechos(Out),
+        close(Out)).
+
+guardar_hechos(Out) :-
+    forall(mostro(N,L,A,P), format(Out, 'mostro(~q, ~q, ~q, ~q).~n', [N,L,A,P])),
+    forall(conjuro(N),     format(Out, 'conjuro(~q).~n',            [N])),
+    forall(en_mazo(N,K),   format(Out, 'en_mazo(~q, ~q).~n',        [N,K])),
+    forall(en_mano(N),     format(Out, 'en_mano(~q).~n',            [N])).
+
+% =========================================================================
+% 3.5a Operadores y cartas/2
+% =========================================================================  
+
+:- op(900, fy, no).
+:- op(950, xfy, y).
+:- op(960, xfy, o).
+
+cartas(Cond, L) :-
+    findall(N, (mostro(N,_,_,_), cumple(N, Cond)), Bruto),
+    sort(Bruto, L).
+
+cumple(N, (C1 y C2)) :- !, cumple(N,C1), cumple(N,C2).        % verde: evita caer a la cláusula genérica
+cumple(N, (C1 o C2)) :- !, (cumple(N,C1) ; cumple(N,C2)).     % verde: idem
+cumple(N, no C)      :- !, \+ cumple(N, C).                   % verde: idem
+cumple(N, Cond) :-
+    Cond =.. [Op, Car, V],
+    member(Car, [nivel, atributo, poder]),
+    mostro(N, Niv, Atr, Pod),
+    valor(Car, Niv, Atr, Pod, Actual),
+    compara(Op, Actual, V).
+
+valor(nivel,    N,_,_,N).
+valor(atributo, _,A,_,A).
+valor(poder,    _,_,P,P).
+
+compara(=,  X, Y) :- X = Y.
+compara(\=, X, Y) :- X \= Y.
+compara(<,  X, Y) :- X < Y.
+compara(>,  X, Y) :- X > Y.
+compara(=<, X, Y) :- X =< Y.
+compara(>=, X, Y) :- X >= Y.
+
+% =========================================================================
+% 3.5b DCG leer_consulta/2
+% ========================================================================= 
+
+leer_consulta(Texto, Consulta) :-
+    string_lower(Texto, Lower),
+    split_string(Lower, " ", " ", Parts0),
+    exclude(==(""), Parts0, Parts),
+    maplist(token, Parts, Tokens),
+    phrase(consulta(Consulta), Tokens).
+
+token(S, N) :- catch(number_string(N, S), _, fail), !.   % rojo: si no es número, cae al átomo
+token(S, A) :- atom_string(A, S).
+
+% --- consultas de nivel superior ---
+consulta(ternas(N))       --> [ternas, con, N],            { atom(N) }.
+consulta(puentes(M,B))    --> [puentes, de, M, a, B],      { atom(M), atom(B) }.
+consulta(cadena(X,Y))     --> [cadena, de, X, a, Y],       { atom(X), atom(Y) }.
+consulta(cuantas(C)) --> cuantificador, [cartas, con], cond(C).
+consulta(cartas(C))  --> [cartas, con], cond(C).
+
+cuantificador --> [cuantas].
+cuantificador --> ['cuántas'].   % o normaliza tildes antes
+
+% --- gramática de condiciones (y liga más que o; no liga más que y) ---
+cond(C)      --> cond_o(C).
+cond_o(C1 o C2) --> cond_y(C1), [o], cond_o(C2).
+cond_o(C)       --> cond_y(C).
+cond_y(C1 y C2) --> cond_no(C1), [y], cond_y(C2).
+cond_y(C)       --> cond_no(C).
+cond_no(no C)   --> [no], cond_no(C).
+cond_no(C)      --> simple(C).
+
+simple(nivel = V)    --> [nivel, V],              { integer(V) }.
+simple(nivel > V)    --> [nivel, mayor, que, V],  { integer(V) }.
+simple(nivel < V)    --> [nivel, menor, que, V],  { integer(V) }.
+simple(atributo = V) --> [atributo, V],           { atom(V) }.
+simple(atributo = V) --> [atributo, '=', V],      { atom(V) }.
+simple(poder = V)    --> [poder, V],              { integer(V) }.
+simple(poder > V)    --> [poder, mayor, que, V],  { integer(V) }.
+simple(poder < V)    --> [poder, menor, que, V],  { integer(V) }.
