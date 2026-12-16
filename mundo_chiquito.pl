@@ -228,7 +228,7 @@ leer_consulta(Texto, Consulta) :-
     split_string(Lower, " ", " ", Parts0),
     exclude(==(""), Parts0, Parts),
     maplist(token, Parts, Tokens),
-    phrase(consulta(Consulta), Tokens).
+    once(phrase(consulta(Consulta), Tokens)).
 
 token(S, N) :- catch(number_string(N, S), _, fail), !.   % rojo: si no es número, cae al átomo
 token(S, A) :- atom_string(A, S).
